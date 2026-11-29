@@ -84,6 +84,8 @@ section.tab{display:none} section.tab.on{display:block}
 .kpi{padding:2px 8px;border-left:1px solid var(--rule-strong)}
 .kpi:first-child{border-left:0}
 .kpi .v{display:block;font-size:clamp(20px,4.4vw,30px);font-weight:600;line-height:1.2;white-space:nowrap}
+#kpis .kpi .v{white-space:normal}
+.kpi .v .nw{display:inline-block;white-space:nowrap}
 .kpi .l{display:block;font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap}
 @media (max-width:420px){.kpi{padding:2px 4px}.kpi .l{font-size:11px;letter-spacing:-.02em}}
 .kpi.a .v{color:var(--s5)} .kpi.b .v{color:var(--s3)}
@@ -164,6 +166,12 @@ details.src ul{margin:4px 0 0;padding-left:18px} details.src li{margin-bottom:4p
 .panel{background:var(--surface);border:1px solid var(--rule);border-radius:20px;padding:18px;box-shadow:var(--card-shadow)}
 h2{font-size:16px;font-weight:500;margin:0 0 10px} h3{font-size:14px;font-weight:500;margin:0 0 6px;color:var(--label)}
 p{margin:0 0 8px} .hint{color:var(--muted);font-size:12px;margin:4px 0 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--rule-strong);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.chip b{font-weight:700;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--s5);background:color-mix(in srgb,var(--s5) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--s5)}
+.chip[aria-pressed="true"] b{color:var(--s5)}
+.taxnote{margin-top:6px;font-size:13px;line-height:1.6;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--s0) 9%,transparent)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg label{display:flex;align-items:center;gap:6px;border:1px solid var(--rule-strong);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
 .seg input{accent-color:var(--s5)}
@@ -390,7 +398,7 @@ footer.legal a{color:var(--muted)} footer.legal ul{padding-left:18px;margin:6px 
   <b>ご注意</b>
   <ul>
     <li>このツールは、条件を入れて計算する<b>目安</b>です。将来の運用の成果を約束するものではなく、特定の商品を勧めるものでもありません。投資は元本割れすることがあります。</li>
-    <li>利回りは毎年同じ（月ごとの複利・毎月末に積立）として計算しています。積立のタブでは、入れた信託報酬を毎月差し引いています（為替・年金は入れていません）。切り崩しのタブでは、入れた手数料と課税口座の税金を差し引いています（為替・年金は入れていません）。</li>
+    <li>利回りは毎年同じ（1年でちょうどその利回りになるように毎月増やし、毎月末に積立）として計算しています。NISA の枠を超えた分の金額は、売るときの税金（利益の20.315%）を引く前の額です（引いたあとの手取りも出しています）。積立のタブでは、入れた信託報酬を毎月差し引いています（為替・年金は入れていません）。切り崩しのタブでは、入れた手数料と課税口座の税金を差し引いています（為替・年金は入れていません）。</li>
     <li>税金は2026年分のルール（基礎控除・給与所得控除の引き上げ）をもとにした概算です。扶養・保険・ふるさと納税などの控除は入れていません。正確な金額は税務署や税理士にご確認ください。</li>
     <li>参考：<a href="https://www.fsa.go.jp/policy/nisa2/" target="_blank" rel="noopener">金融庁 NISA特設ウェブサイト</a>／<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1410.htm" target="_blank" rel="noopener">国税庁 給与所得控除</a>／<a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/jigyounushi/page09_00001.html" target="_blank" rel="noopener">厚生労働省 高年齢者の雇用</a>／<a href="https://www.nippon.com/ja/japan-data/h02902/" target="_blank" rel="noopener">100歳以上高齢者（厚生労働省の発表・2026年）</a></li>
   </ul>
@@ -426,11 +434,15 @@ window.UI = {
     const k = document.getElementById("kpis"), m = document.getElementById("kpimeta"), c = v.cur;
     if (!c){ k.innerHTML = `<div class="kpi" style="grid-column:1/-1"><span class="l">始める年齢が70歳なので、ゴールがありません</span></div>`; m.textContent = ""; return; }
     const rv = x => c.realA ? `<span class="rv">今のお金で<br>約${fmtYen(x)}</span>` : "";
-    k.innerHTML = `<div class="kpi"><span class="v num">${fmtYen(c.cost)}</span><span class="l">積み立てた元本</span>${rv(c.realCost)}</div>
-      <div class="kpi a"><span class="v num">${fmtYen(c.a)}</span><span class="l">${v.rA}%・基準</span>${rv(c.realA)}</div>
-      <div class="kpi b"><span class="v num">${fmtYen(c.b)}</span><span class="l">${v.rB}%・堅実想定</span>${rv(c.realB)}</div>`;
+    /* 億をこえると3つ並べたときにはみ出すので、「◯億」と「◯万円」の間だけで折り返せるようにする */
+    const big = x => fmtYen(x).replace(/^(−?\d+億)(.+)$/, '<span class="nw">$1</span><span class="nw">$2</span>');
+    k.innerHTML = `<div class="kpi"><span class="v num">${big(c.cost)}</span><span class="l">積み立てた元本</span>${rv(c.realCost)}</div>
+      <div class="kpi a"><span class="v num">${big(c.a)}</span><span class="l">${v.rA}%・基準</span>${rv(c.realA)}</div>
+      <div class="kpi b"><span class="v num">${big(c.b)}</span><span class="l">${v.rB}%・堅実想定</span>${rv(c.realB)}</div>`;
     m.innerHTML = `<b>${S.startAge}歳</b>から<b>${c.yrs}年</b>・毎月<b>${manSen(S.monthly)}</b>　増えた分 <b>+${fmtYen(c.gainA)}</b>`
-      + (c.realA ? `<div class="real">「今のお金で」＝物価が毎年${S.infl.toFixed(1)}%上がる場合に、今の値段で考えるといくら分か</div>` : "");
+      + (c.afterTaxA !== null ? `<div class="taxnote">NISAの枠（元本1,800万円）を超えた分は、普通の口座（課税口座）です。上の金額は<b>税金を引く前</b>です。全部売ると、利益に20.315%の税金がかかり、手取りは 基準 約<b>${fmtYen(c.afterTaxA)}</b>（税金 約${fmtYen(c.taxA)}）／堅実想定 約<b>${fmtYen(c.afterTaxB)}</b>です。</div>` : "")
+      + (c.realA ? `<div class="real">「今のお金で」＝物価が毎年${S.infl.toFixed(1)}%上がる場合に、今の値段で考えるといくら分か</div>`
+        : c.yrs >= 20 ? `<div class="real">${c.yrs}年後のお金です。物価が毎年2%上がると、今のお金で 約${fmtYen(c.a / Math.pow(1.02, c.yrs))}分です（上の「物価」をオンにすると、くわしく出ます）。</div>` : "");
   }
 };
 </script>
@@ -461,9 +473,15 @@ const CTL = {
   saveRatio:{label:"副業の手取りのうち積立に回す割合", min:0, max:100, step:5, v:50, fmt:v=>v+"%", box:"tax"},
   wdAge:{label:"切り崩しを始める年齢", min:19, max:70, step:1, v:65, fmt:v=>v+"歳", box:"wd", hint:"この年齢の積立の結果から始めます（積立はこの年齢でやめる計算です）"},
   wdMonthly:{label:"毎月受け取る額（手取り）", min:10000, max:1000000, step:1000, v:150000, exact:true, fmt:v=>manSen(v), box:"wd", hint:"手数料や税金を引いたあとに受け取る額です。右の箱には1円単位で入れられます"},
-  fundFee:{label:"信託報酬（年）", min:0, max:2, step:0.01, v:0.1, fmt:v=>v.toFixed(2)+"%", box:"wd-fee", mirror:"sim-fee", hint:"投資信託を持っている間、ずっと引かれる運用の手数料です。NISA でもかかります。商品の説明書（目論見書）で確かめてください"},
-  sellFee:{label:"売るときの費用（信託財産留保額）", min:0, max:0.5, step:0.05, v:0, fmt:v=>v.toFixed(2)+"%", box:"wd-fee", hint:"売るたびに、売った額から引かれる費用です。0%の商品も多いです。NISA でもかかります"},
-  cashFee:{label:"出金手数料（1回）", min:0, max:1000, step:10, v:0, fmt:v=>yen(v), box:"wd-fee", hint:"証券会社から銀行へお金を移すときの手数料です。無料の会社も多いです"}
+  fundFee:{label:"信託報酬（年）", min:0, max:2, step:0.01, v:0.1, fmt:v=>v.toFixed(2)+"%", box:"wd-fee", mirror:"sim-fee",
+    presets:[{v:0.1, t:"全世界株・米国株の低コストの商品"}, {v:0.21, t:"インデックス型の平均"}, {v:0.94, t:"投資信託全体の平均"}, {v:1.43, t:"アクティブ型の平均"}],
+    hint:"投資信託を持っている間、毎日少しずつ引かれる運用の手数料です。NISA でもかかります。<b>分からなければ、上のボタンから近いものを選んでください</b>（最初は「全世界株・米国株の低コストの商品」）。自分の商品の数字は、証券会社の商品ページの「信託報酬」か「運用管理費用」の欄に書いてあります。<br>平均は金融庁の調べ（2025年末・残高で重みをつけた平均）。インデックス型＝世界の株価などの指数と同じ動きをめざす商品、アクティブ型＝運用のプロが銘柄を選ぶ商品。低コストの全世界株の商品には年0.06%ほどのものもありますが、少し多めに0.1%にしています"},
+  sellFee:{label:"売るときの費用（信託財産留保額）", min:0, max:0.5, step:0.05, v:0, fmt:v=>v.toFixed(2)+"%", box:"wd-fee",
+    presets:[{v:0, t:"なし"}, {v:0.1, t:"少しかかる"}, {v:0.3, t:"多めにかかる"}],
+    hint:"売るたびに、売った額から引かれる費用です。かからない商品も多いので、最初は「なし」にしています。NISA でもかかります。商品ページの「信託財産留保額」の欄で確かめられます"},
+  cashFee:{label:"出金手数料（1回）", min:0, max:1000, step:10, v:0, fmt:v=>yen(v), box:"wd-fee",
+    presets:[{v:0, t:"無料"}],
+    hint:"証券会社から自分の銀行口座へお金を移すときの手数料です。無料の会社も多いので、最初は「無料」にしています。かかる場合は、その金額を入れてください"}
 };
 let sideType = "kyuyo"; // kyuyo = バイト・パート（給与）／zatsu = 個人事業主・業務委託など（事業所得・雑所得）
 let inflOn = false;     // 物価の上がり方も考えるか（オン・オフ）
@@ -518,8 +536,10 @@ function buildControls(){
     d.innerHTML = `<div class="row"><label for="r-${k}${sfx}">${label}</label><span class="val num" id="v-${k}${sfx}"></span></div>
       <div class="bar">${stepBtn(-big, "減らす")}<input type="range" id="r-${k}${sfx}" min="${c.min}" max="${c.max}" step="${c.step}">${stepBtn(big, "増やす")}
       <input type="number" id="n-${k}${sfx}" min="${c.min}" max="${c.max}" step="${c.exact ? 1 : c.step}" inputmode="${c.exact ? "numeric" : "decimal"}" aria-label="${label}（数字で入れる）"></div>
+      ${c.presets ? `<div class="chips" role="group" aria-label="${label}をえらぶ">${c.presets.map(p => `<button type="button" class="chip" data-pv="${p.v}">${p.t}<b class="num">${c.fmt(p.v)}</b></button>`).join("")}</div>` : ""}
       ${c.hint && !UI.noHints ? `<p class="hint">${c.hint}</p>` : ""}`;
     d.querySelectorAll(".stp").forEach(b => b.addEventListener("click", () => setVal(k, S[k] + (+b.dataset.d) * c.step)));
+    d.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => setVal(k, +b.dataset.pv)));
     if (k === "sideIncome"){
       const seg = document.createElement("div"); seg.className = "ctl";
       seg.innerHTML = `<div class="row"><label>副業の種類</label></div>
@@ -558,7 +578,9 @@ function syncControls(){
     r.style.setProperty("--p", ((S[k] - r.min) / (r.max - r.min) * 100) + "%"); // 線の色をつける長さ
     let label = c.fmt(S[k]);
     if (k === "sideIncome") label = (sideType === "kyuyo" ? "" : "所得 ") + label;
-    document.getElementById("v-"+k+sfx).textContent = label; } }
+    document.getElementById("v-"+k+sfx).textContent = label;
+    // えらんだボタンに色をつける（数字を自分で変えたら、どれにも色はつかない）
+    const box = r.closest(".ctl"); if (box) box.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", Math.abs(+b.dataset.pv - S[k]) < 1e-9 ? "true" : "false")); } }
   const lab = document.querySelector('label[for="r-sideIncome"]');
   lab.textContent = sideType === "kyuyo" ? "副業の年間収入（額面）" : "副業の年間所得（売上−経費）";
   const sh = document.getElementById("sideTypeHint");
@@ -576,9 +598,9 @@ function syncControls(){
 }
 
 /* ====== 積立の計算 ====== */
-// 毎月末に積立・月ごとの複利（年利÷12）。NISAは 年ごとの枠と生涯枠を元本で数え、入りきらない分は課税口座へ
+// 毎月末に積立・月ごとの複利（月の率は、1年でちょうど年平均の利回りになるように (1+年利)^(1/12)−1）。NISAは 年ごとの枠と生涯枠を元本で数え、入りきらない分は課税口座へ
 function simulate(rate){
-  const i = rate/100/12, fee = S.fundFee/100/12, n = S.startAge, N = (LAST_AGE - n) * 12;
+  const i = monthRate(rate), fee = S.fundFee/100/12, n = S.startAge, N = (LAST_AGE - n) * 12;
   let nV=0, tV=0, nC=0, tC=0, life=0, gLife=0, yT=0, yG=0, fullAt=null, trust=0;
   const pts = [];
   // はじめのお金：成長投資枠へ（入りきらない分は課税口座）
@@ -603,6 +625,8 @@ function simulate(rate){
   }
   return {pts, fullAt};
 }
+// 年平均の利回り（例 7.31%）は「1年でちょうどこれだけ増えた」という数字なので、÷12 ではなく12乗してちょうどになる月の率にする
+function monthRate(rate){ return Math.pow(1 + rate/100, 1/12) - 1; }
 function at(sim, age){ const m = Math.round((age - S.startAge) * 12); return sim.pts[m]; }
 function afterTax(p){ const gain = Math.max(0, p.tV - p.tC); return p.value - gain * TAXABLE_RATE; }
 // 物価が毎年 infl% 上がるとき、将来の金額を「今のお金に直すといくら分か」にする
@@ -762,7 +786,7 @@ function render(){
   const goals = GOALS.map(g => { if (g.age <= S.startAge) return Object.assign({ok:false}, g);
     const pa = at(A, g.age), pb = at(Bs, g.age);
     return Object.assign({ok:true, yrs:g.age - S.startAge, a:pa.value, b:pb.value, cost:pa.cost, gainA:pa.value - pa.cost, gainB:pb.value - pb.cost,
-      afterTaxA: pa.tV > 0 ? afterTax(pa) : null, realA: inflOn ? realValue(pa.value, g.age) : null, realB: inflOn ? realValue(pb.value, g.age) : null, realCost: inflOn ? realValue(pa.cost, g.age) : null}, g); });
+      afterTaxA: pa.tV > 0 ? afterTax(pa) : null, afterTaxB: pb.tV > 0 ? afterTax(pb) : null, taxA: (pa.tV - pa.tC) * TAXABLE_RATE, realA: inflOn ? realValue(pa.value, g.age) : null, realB: inflOn ? realValue(pb.value, g.age) : null, realCost: inflOn ? realValue(pa.cost, g.age) : null}, g); });
   const sel = goalAge();
   document.querySelectorAll("[data-goal]").forEach(b => { const a = +b.dataset.goal; b.setAttribute("aria-pressed", a === sel ? "true" : "false"); b.disabled = a <= S.startAge; });
   const note = document.getElementById("chartNote");
@@ -837,7 +861,7 @@ function renderNisa(A, Bs){
   box.innerHTML = `<h3>NISAで払わなくて済む税金（利回りどおりに増え、${g.age}歳で売った場合）</h3>
     <div class="big num">${S.rateA.toFixed(1)}%：${fmtYen(saveA)}</div>
     <p class="num">${S.rateB.toFixed(1)}%：${fmtYen(saveB)}</p>
-    <p class="hint">普通の口座（課税口座）だと、利益の20.315%が税金になります。NISAの中の利益にはかかりません。</p>`;
+    <p class="hint">普通の口座（課税口座）だと、利益の20.315%が税金になります（所得税15%・住民税5%・復興特別所得税0.315%。復興特別所得税は2037年分まで）。NISAの中の利益にはかかりません。</p>`;
 }
 
 /* ====== 切り崩し ====== */
@@ -848,7 +872,7 @@ const OLDEST_JP = 114, WD_MAX_AGE = OLDEST_JP + 10;
 // 持っている間は、利回りで増え、信託報酬が毎月（年率÷12）引かれる。
 function withdraw(simRes, freq){
   const a0 = S.wdAge, p = at(simRes, a0);
-  const i = (simRes === last.A ? S.rateA : S.rateB) / 100 / 12, fee = S.fundFee / 100 / 12, sell = S.sellFee / 100;
+  const i = monthRate(simRes === last.A ? S.rateA : S.rateB), fee = S.fundFee / 100 / 12, sell = S.sellFee / 100;
   let nV = p.nV, nC = p.nC, tV = p.tV, tC = p.tC;
   const tot = {got:0, trust:0, sell:0, cash:0, tax:0};
   const pts = [{age:a0, value:nV + tV}];
@@ -1057,7 +1081,7 @@ function exportCanvas(){
   // 注意
   x.font = `19px ${F}`; x.fillStyle = col.muted;
   const notes = ["目安の計算です。将来の成果を約束するものではなく、特定の商品を勧めるものではありません。投資は元本割れすることがあります。",
-    "利回りは毎年同じ・月ごとの複利・毎月末に積立。信託報酬" + S.fundFee.toFixed(2) + "%（年）を差し引き。為替・年金は入れていません。税金は概算で、正確な額は税務署・税理士へ。"];
+    "利回りは毎年同じ・毎月末に積立。枠を超えた分の税金は引く前の額。信託報酬" + S.fundFee.toFixed(2) + "%（年）を差し引き。為替・年金は入れていません。税金は概算で、正確な額は税務署・税理士へ。"];
   notes.forEach(t => { x.fillText(t, 70, H - 110 + notes.indexOf(t) * 32); });
   return c;
 }
@@ -1105,7 +1129,7 @@ function summaryText(){
   const L = [`【投資の試算】${S.startAge}歳から毎月${manSen(S.monthly)}${S.lump ? "（最初に" + manSen(S.lump) + "）" : ""}`, `基準${S.rateA.toFixed(1)}%（MSCI ACWI の過去の年平均をもとに）／堅実想定${S.rateB.toFixed(1)}%（GPIF の過去の年平均をもとに）・信託報酬${S.fundFee.toFixed(2)}%（年）を差し引き`];
   GOALS.forEach(g => { if (g.age <= S.startAge) return; const pa = at(last.A, g.age), pb = at(last.B, g.age);
     L.push(`${g.age}歳：${S.rateA.toFixed(1)}%で${fmtYen(pa.value)}／${S.rateB.toFixed(1)}%で${fmtYen(pb.value)}／元本${fmtYen(pa.cost)}${inflOn ? `（物価が毎年${S.infl.toFixed(1)}%上がる場合、今のお金に直すと ${S.rateA.toFixed(1)}%で約${fmtYen(realValue(pa.value, g.age))}）` : ""}`); });
-  L.push(last.A.fullAt ? `NISAの生涯枠は${Math.floor(last.A.fullAt)}歳ごろに使い切る` : "NISAの生涯枠（1,800万円）に収まる");
+  L.push(last.A.fullAt ? `NISAの生涯枠は${Math.floor(last.A.fullAt)}歳ごろに使い切る（そのあとは課税口座。上の金額は、売るときの税金を引く前の額）` : "NISAの生涯枠（1,800万円）に収まる");
   L.push("※目安の計算です。将来の成果を約束するものではありません。");
   return L.join("\n"); }
 document.getElementById("bCopy").addEventListener("click", async () => {
