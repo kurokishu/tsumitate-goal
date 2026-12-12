@@ -466,7 +466,9 @@ const CTL = {
   lump:{label:"最初に入れるお金", min:0, max:5000000, step:10000, v:0, fmt:v=>v?manSen(v):"なし", box:"sim"},
   rateA:{label:"基準の利回り（年）", min:0, max:10, step:0.1, v:7.3, fmt:v=>v.toFixed(1)+"%", box:"sim", hint:"全世界株式「MSCI オール・カントリー・ワールド・インデックス（MSCI ACWI）」の、2000年12月末〜2026年10月末の年平均 <b>7.31%</b>（ドル建て・配当込み）をもとにした値"},
   rateB:{label:"堅実想定の利回り（年）", min:0, max:10, step:0.1, v:4.6, fmt:v=>v.toFixed(1)+"%", box:"sim", hint:"年金積立金管理運用独立行政法人（GPIF）が、国内外の株式と債券に分けて運用した2001〜2025年度の年平均 <b>4.67%</b> をもとにした値"},
-  infl:{label:"物価の上がり方（年）", min:0.1, max:4, step:0.1, v:2, fmt:v=>v.toFixed(1)+"%", box:"sim-infl"},
+  infl:{label:"物価の上がり方（年）", min:0.1, max:4, step:0.05, v:2, fmt:v=>(Math.round(v*100) % 10 ? v.toFixed(2) : v.toFixed(1))+"%", box:"sim-infl",
+    presets:[{v:0.75, t:"2013〜2020年の平均"}, {v:1.4, t:"2013〜2025年の平均"}, {v:2, t:"日本銀行の目標"}, {v:2.9, t:"2022〜2025年の平均（いちばん高い）"}],
+    hint:"<b>分からなければ、上のボタンから選んでください</b>（最初は「日本銀行の目標」の2%）。平均は、総務省「消費者物価指数」（全国・総合・年平均、2020年＝100）から計算しました。2013年 94.9 → 2020年 100.0 → 2025年 111.9。2022〜2025年は、1年ごとに 2.5%・3.2%・2.7%・3.2% 上がっています（2026年1月23日公表）。過去の記録で、これからも同じになるとは限りません"},
   mainIncome:{label:"本業の年収（額面）", min:0, max:20000000, step:10000, v:4000000, exact:true, fmt:v=>manSen(v), box:"tax", hint:"ボーナスも含めた1年分。税金を引く前の金額です。右の箱には1円単位で入れられます"},
   sideIncome:{label:"副業の年間収入（額面）", min:0, max:5000000, step:10000, v:600000, exact:true, fmt:v=>manSen(v), box:"tax", hint:"右の箱には1円単位で入れられます"},
   siRate:{label:"社会保険料の割合", min:0, max:20, step:0.1, v:15, fmt:v=>v.toFixed(1)+"%", box:"tax", hint:"会社員は15%前後（40歳以上は介護保険料で約0.8%増えます）"},
@@ -594,7 +596,7 @@ function syncControls(){
   if (it) it.textContent = inflOn ? "オン" : "オフ";
   const ex = document.getElementById("inflEx");
   if (ex){ const yrs = Math.max(1, LAST_AGE - S.startAge), r = S.infl;
-    ex.innerHTML = `例えば物価が毎年<b>${r.toFixed(1)}%</b>ずつ上がると、今100円で買える物が、${yrs}年後（${LAST_AGE}歳）には約<b>${Math.round(100 * Math.pow(1 + r/100, yrs)).toLocaleString("ja-JP")}円</b>になります。`; }
+    ex.innerHTML = `例えば物価が毎年<b>${CTL.infl.fmt(r)}</b>ずつ上がると、今100円で買える物が、${yrs}年後（${LAST_AGE}歳）には約<b>${Math.round(100 * Math.pow(1 + r/100, yrs)).toLocaleString("ja-JP")}円</b>になります。`; }
 }
 
 /* ====== 積立の計算 ====== */
@@ -790,7 +792,7 @@ function render(){
   const sel = goalAge();
   document.querySelectorAll("[data-goal]").forEach(b => { const a = +b.dataset.goal; b.setAttribute("aria-pressed", a === sel ? "true" : "false"); b.disabled = a <= S.startAge; });
   const note = document.getElementById("chartNote");
-  if (note) note.textContent = inflOn ? "点線は、物価が毎年" + S.infl.toFixed(1) + "%上がる場合に、今のお金に直した額です。図に触れると、その年齢の金額が出ます。" : "図に触れると、その年齢の金額が出ます。";
+  if (note) note.textContent = inflOn ? "点線は、物価が毎年" + CTL.infl.fmt(S.infl).slice(0, -1) + "%上がる場合に、今のお金に直した額です。図に触れると、その年齢の金額が出ます。" : "図に触れると、その年齢の金額が出ます。";
   const lgR = document.getElementById("lgReal"); if (lgR) lgR.hidden = !inflOn;
   const ir = document.getElementById("inflRes"), cg = goals.find(g => g.age === sel);
   if (ir){ ir.hidden = !(inflOn && cg && cg.ok);
@@ -925,7 +927,7 @@ function renderWd(){
   host.innerHTML = `<div class="kpi a">${out(A)}<span class="l">${S.rateA.toFixed(1)}%・基準</span></div>
     <div class="kpi b">${out(B)}<span class="l">${S.rateB.toFixed(1)}%・堅実想定</span></div>`;
   document.getElementById("wdMeta").innerHTML = `<b>${S.wdAge}歳</b>の資産（積立の結果）は 基準 <b>${fmtYen(A.start)}</b>・堅実想定 <b>${fmtYen(B.start)}</b>。<br>ここから<b>${f === "y" ? "年に1回 " + manSen(S.wdMonthly * 12) : "毎月 " + manSen(S.wdMonthly)}</b>（手取り）を受け取る計算です。`
-    + (inflOn ? `<br>物価がオンなので、この額は<b>今のお金で</b>の額です。${S.wdAge}歳では${f === "y" ? "年に1回 約" + manSen(Math.round(wdAmount(0) * 12 / 1000) * 1000) : "毎月 約" + manSen(Math.round(wdAmount(0) / 1000) * 1000)}を受け取り、そのあとも毎年${S.infl.toFixed(1)}%ずつ増やします。` : "");
+    + (inflOn ? `<br>物価がオンなので、この額は<b>今のお金で</b>の額です。${S.wdAge}歳では${f === "y" ? "年に1回 約" + manSen(Math.round(wdAmount(0) * 12 / 1000) * 1000) : "毎月 約" + manSen(Math.round(wdAmount(0) / 1000) * 1000)}を受け取り、そのあとも毎年${CTL.infl.fmt(S.infl).slice(0, -1)}%ずつ増やします。` : "");
   // 図の下の説明：線が上に突き抜けるわけ
   const wn = document.getElementById("wdNote");
   if (wn){ const grow = A.start * S.rateA / 100, take = wdAmount(0) * 12;
@@ -1042,7 +1044,7 @@ function exportCanvas(){
   x.font = `26px ${F}`; x.fillStyle = col.muted; x.fillText("何歳から積み立てると、60歳・65歳・70歳の日にいくら？", 70, 128);
   const d = new Date(); x.textAlign = "right"; x.fillText(`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日の試算`, W - 70, 72);
   x.textAlign = "left"; x.fillStyle = col.ink; x.font = `bold 28px ${F}`;
-  const cond = `${S.startAge}歳から 毎月${manSen(S.monthly)}${S.lump ? "・最初に" + manSen(S.lump) : ""}${inflOn ? "・物価は毎年" + S.infl.toFixed(1) + "%上がる想定" : ""}`;
+  const cond = `${S.startAge}歳から 毎月${manSen(S.monthly)}${S.lump ? "・最初に" + manSen(S.lump) : ""}${inflOn ? "・物価は毎年" + CTL.infl.fmt(S.infl).slice(0, -1) + "%上がる想定" : ""}`;
   x.fillText(cond, 70, 190);
   // ゴールの表
   let y = 250; const cols = [70, 330, 620, 910];
@@ -1128,7 +1130,7 @@ document.getElementById("bPdf").addEventListener("click", () => doSave("pdf"));
 function summaryText(){
   const L = [`【投資の試算】${S.startAge}歳から毎月${manSen(S.monthly)}${S.lump ? "（最初に" + manSen(S.lump) + "）" : ""}`, `基準${S.rateA.toFixed(1)}%（MSCI ACWI の過去の年平均をもとに）／堅実想定${S.rateB.toFixed(1)}%（GPIF の過去の年平均をもとに）・信託報酬${S.fundFee.toFixed(2)}%（年）を差し引き`];
   GOALS.forEach(g => { if (g.age <= S.startAge) return; const pa = at(last.A, g.age), pb = at(last.B, g.age);
-    L.push(`${g.age}歳：${S.rateA.toFixed(1)}%で${fmtYen(pa.value)}／${S.rateB.toFixed(1)}%で${fmtYen(pb.value)}／元本${fmtYen(pa.cost)}${inflOn ? `（物価が毎年${S.infl.toFixed(1)}%上がる場合、今のお金に直すと ${S.rateA.toFixed(1)}%で約${fmtYen(realValue(pa.value, g.age))}）` : ""}`); });
+    L.push(`${g.age}歳：${S.rateA.toFixed(1)}%で${fmtYen(pa.value)}／${S.rateB.toFixed(1)}%で${fmtYen(pb.value)}／元本${fmtYen(pa.cost)}${inflOn ? `（物価が毎年${CTL.infl.fmt(S.infl).slice(0, -1)}%上がる場合、今のお金に直すと ${S.rateA.toFixed(1)}%で約${fmtYen(realValue(pa.value, g.age))}）` : ""}`); });
   L.push(last.A.fullAt ? `NISAの生涯枠は${Math.floor(last.A.fullAt)}歳ごろに使い切る（そのあとは課税口座。上の金額は、売るときの税金を引く前の額）` : "NISAの生涯枠（1,800万円）に収まる");
   L.push("※目安の計算です。将来の成果を約束するものではありません。");
   return L.join("\n"); }
