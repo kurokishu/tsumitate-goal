@@ -6,7 +6,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500&display=swap">
 <style>
 /* 案A「ダッシュボード」：参考画像（Gemini）に近い形。数字と線の図が主役。
    明るい画面（ふだん）と暗い画面の2つ。スマホ・パソコンの設定に合わせ、右上のボタンでも切りかえられる */
@@ -208,12 +208,94 @@ p{margin:0 0 8px} .hint{color:var(--muted);font-size:12px;margin:4px 0 0}
 .toast.on{opacity:1}
 footer.legal{margin-top:28px;font-size:11px;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px}
 footer.legal a{color:var(--muted)} footer.legal ul{padding-left:18px;margin:6px 0}
+
+/* ===== 2026-12-12 新しい見た目（SHUさん「黒船や不動産ツールのように、シンプルでかっこよく使いやすく」）=====
+   黒舟と同じ世界観：暗い画面＝紺「夜の水面」、明るい画面＝アイボリー。面は平ら＋細い線（影・光るグラデーションはなし）。
+   金は看板（題名）だけ。数字は等幅のサンセリフ。計算（core.js）は変えていない。戻すときは src/a.html.bak_見た目の作り直し前_20261212 */
+:root{
+  --bg:#f6f3ea; --surface:#fffdf9; --surface2:#efe9da; --ink:#1a2233; --muted:#6c7180; --label:#3b4252; --rule:#e6dfca; --rule-strong:#d4cab0;
+  --s5:#2a5db0; --s3:#b5761c; --s0:#bf4f45; --shu:#7b8191; --goal:#7b8191; --good:#2f7d4f; --warn:#a8650b;
+  --fill5:rgba(42,93,176,.14); --fill-end:rgba(42,93,176,0); --grid:#ebe5d4; --axis:#7b8191; --tip:#fffdf9; --tip-ink:#1a2233;
+  --track:#dcd3bd; --navbg:rgba(255,253,249,.94); --shadow:0 -1px 0 #e6dfca; --card-shadow:none;
+  --brand1:#2a5db0; --brand2:#2a5db0; --brand-ink:#fff; --gold:#a8843f;
+  --good-bg:rgba(47,125,79,.10); --bad-bg:rgba(191,79,69,.10);
+  --f-title:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#070d18; --surface:#0c1626; --surface2:#122038; --ink:#e6ebf3; --muted:#8693a9; --label:#c2cad8; --rule:#17223a; --rule-strong:#24334f;
+  --s5:#7fb0ff; --s3:#e3ad5f; --s0:#ee8578; --shu:#9aa6bb; --goal:#9aa6bb; --good:#7fcf9c; --warn:#e3ad5f;
+  --fill5:rgba(127,176,255,.18); --fill-end:rgba(127,176,255,0); --grid:#142038; --axis:#7c8aa3; --tip:#101d33; --tip-ink:#e6ebf3;
+  --track:#22314d; --navbg:rgba(9,17,31,.94); --shadow:0 -1px 0 #17223a; --gold:#c9a45c; --brand-ink:#070d18;
+  --good-bg:rgba(127,207,156,.12); --bad-bg:rgba(238,133,120,.12);
+}}
+:root[data-theme="dark"]{
+  --bg:#070d18; --surface:#0c1626; --surface2:#122038; --ink:#e6ebf3; --muted:#8693a9; --label:#c2cad8; --rule:#17223a; --rule-strong:#24334f;
+  --s5:#7fb0ff; --s3:#e3ad5f; --s0:#ee8578; --shu:#9aa6bb; --goal:#9aa6bb; --good:#7fcf9c; --warn:#e3ad5f;
+  --fill5:rgba(127,176,255,.18); --fill-end:rgba(127,176,255,0); --grid:#142038; --axis:#7c8aa3; --tip:#101d33; --tip-ink:#e6ebf3;
+  --track:#22314d; --navbg:rgba(9,17,31,.94); --shadow:0 -1px 0 #17223a; --gold:#c9a45c; --brand-ink:#070d18;
+  --good-bg:rgba(127,207,156,.12); --bad-bg:rgba(238,133,120,.12);
+}
+body{font-size:14.5px;letter-spacing:.01em}
+/* 看板：明朝の題名＋字間をあけた英字（不動産ツールと同じ形） */
+header.top{padding-block:26px 14px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.brand{font:500 22px/1.2 var(--f-title);letter-spacing:.14em;flex-direction:column;align-items:flex-start;gap:4px}
+.brand i{display:none}
+.brand .en{font:500 10px/1 var(--f-title);letter-spacing:.42em;color:var(--gold)}
+.tagline{font-size:12px;letter-spacing:.06em}
+.theme{border-radius:8px;padding:2px;background:transparent}
+.theme button{border-radius:6px;width:30px;height:26px}
+/* タブ：丸い箱をやめ、文字＋下の細い線 */
+nav.tabs{background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0;width:100%;gap:4px;margin:0 0 20px}
+nav.tabs button{border-radius:0;padding:12px 14px 11px;font-size:13.5px;letter-spacing:.06em;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.tabs button[aria-selected="true"]{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
+@media (max-width:760px){
+  nav.tabs{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--rule);box-shadow:none;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));margin:0}
+  nav.tabs button{border-bottom:0;margin:0;padding:7px 2px;font-size:10.5px;letter-spacing:.02em}
+  nav.tabs button[aria-selected="true"]{color:var(--s5)}
+}
+/* 面：平ら＋細い線 */
+.card,.panel,.callout,.nrow{border-radius:12px;box-shadow:none;border-color:var(--rule)}
+.card,.panel{padding:20px}
+.side h2,h2{font-weight:500;letter-spacing:.04em}
+.chartcard h2{font-size:12px;letter-spacing:.12em;color:var(--muted)}
+/* 60・65・70歳のえらび：細い線の切りかえ */
+.goalsel{gap:0;border:1px solid var(--rule-strong);border-radius:10px;overflow:hidden;max-width:360px}
+.goalsel button{border:0;border-left:1px solid var(--rule-strong);border-radius:0;padding:8px 4px;font-size:14px}
+.goalsel button:first-child{border-left:0}
+.goalsel button[aria-pressed="true"]{background:var(--surface2);color:var(--ink);border-color:var(--rule-strong)}
+/* 大きな数字 */
+.kpi{border-left-color:var(--rule)}
+.kpi .v{font-weight:500;letter-spacing:-.02em}
+.kpi .l{letter-spacing:.04em}
+.kpimeta,.real,.judge,.infl-res{border-radius:8px}
+.real,.judge,.infl-res{background:transparent;border:1px solid var(--rule)}
+/* 入力：細い線のつまみと、線だけの数字の箱 */
+.ctl label{font-size:13px;letter-spacing:.04em}
+.ctl input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:linear-gradient(90deg,var(--s5) var(--p,0%),var(--track) var(--p,0%))}
+.ctl input[type=range]::-moz-range-track{height:2px;background:var(--track)}
+.ctl input[type=range]::-moz-range-progress{height:2px;background:var(--s5)}
+.ctl input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-7px;border-radius:50%;background:var(--surface);border:2px solid var(--s5)}
+.ctl input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--s5)}
+.ctl input[type=number]{border-radius:8px;background:transparent;border-color:var(--rule-strong);width:104px;padding:7px 10px}
+.ctl .hint{line-height:1.65}
+.chip,.seg label{border-radius:8px;border-color:var(--rule-strong);background:transparent}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--s5) 10%,transparent);box-shadow:none}
+.sw span{width:40px;height:22px}
+.sw span::after{width:16px;height:16px;box-shadow:none}
+.sw input:checked + span::after{transform:translateX(18px)}
+.btn{border-radius:8px;letter-spacing:.04em}
+.meter{height:6px;border-radius:3px}
+.meter i{background:var(--s5);border-radius:3px}
+.stamp{border-radius:6px}
+.legend i{border-radius:2px}
+details.src summary,details.src a{color:var(--s5)}
+@media (max-width:420px){.kpi .v{font-size:18px;letter-spacing:-.03em}}
 </style>
 <script>try{var t=localStorage.getItem("tsumitate-goal-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 
 <div class="wrap">
 <header class="top">
-  <h1 class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 18l5-6 4 3 7-9"/></svg></i>投資シミュレーター</h1>
+  <h1 class="brand"><span>投資シミュレーター</span><span class="en" aria-hidden="true">INVESTMENT SIMULATOR</span></h1>
   <p class="tagline">60・65・70歳の日にいくら？</p>
   <div class="theme" role="group" aria-label="画面の明るさ">
       <button data-theme-set="auto" title="スマホ・パソコンの設定に合わせる" aria-label="自動"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
